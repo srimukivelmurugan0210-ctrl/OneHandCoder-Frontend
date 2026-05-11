@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      padding: 20px; 
+      background: linear-gradient(135deg, #0f172a, #1e293b); 
+      color: #e2e8f0;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #1e293b; }
+    th, td { border: 1px solid #334155; padding: 8px; }
+    th { background: #3b82f6; color: #fff; }
+    td { color: #f1f5f9; }
+    .btn { padding: 4px 8px; cursor: pointer; border: none; border-radius: 4px; }
+    .btn-delete { background: red; color: #fff; }
+    .btn-action { background: blue; color: #fff; }
+    .btn-logout { background: #444; color: #fff; float: right; margin-bottom: 20px; }
+    .reply-input { width: 90%; padding: 4px; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>
+    Admin Dashboard
+    <button class="btn btn-logout" onclick="logout()">Logout</button>
+  </h1>
+
+  <h2>👤 Users</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="usersBody"></tbody>
+  </table>
+
+  <h2>🎫 Tickets</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th>Description</th>
+        <th>User</th>
+        <th>Status</th>
+        <th>Update</th>
+        <th>Reply</th>
+      </tr>
+    </thead>
+    <tbody id="ticketsBody"></tbody>
+  </table>
+
+  <!-- ✅ Your JS code remains unchanged -->
+  <script>
+    const API_BASE = "http://localhost:5001";
+    const token = localStorage.getItem("token");
+    const role = localStorage.getItem("userRole");
+
+    if (!token || role !== "admin") {
+      alert("Please login as admin.");
+      localStorage.clear();
+      location.href = "login.html";
+    }
+
+    function logout() {
+      localStorage.clear();
+      alert("Logged out successfully!");
+      location.href = "login.html";
+    }
+
+    async function fetchUsers() {
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/users`, {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const body = document.getElementById("usersBody");
+        body.innerHTML = "";
+        if (!data.success || !Array.isArray(data.users)) {
+          body.innerHTML = "<tr><td colspan='4'>No users or error.</td></tr>";
+          return;
+        }
+        data.users.forEach(u => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHtml(u.username)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.role)}</td>
+            <td><button class="btn btn-delete" onclick="deleteUser('${u._id}')">Delete</button></td>
+          `;
+          body.appendChild(tr);
+        });
+      } catch (err) {
+        alert("Error loading users: " + err.message);
+      }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm("Delete this user?")) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/users/${id}`, {
+          method: "DELETE",
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        if (data.success) {
+          alert("Deleted");
+          fetchUsers(); fetchTickets();
+        } else alert("Delete failed: " + (data.message || "unknown"));
+      } catch (err) { alert("Error: " + err.message); }
+    }
+
+    async function fetchTickets() {
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/tickets`, {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const body = document.getElementById("ticketsBody");
+        body.innerHTML = "";
+        if (!data.success || !Array.isArray(data.tickets)) {
+          body.innerHTML = "<tr><td colspan='6'>No tickets or error.</td></tr>";
+          return;
+        }
+        data.tickets.forEach(t => {
+          const userDisplay = t.userId ? `${escapeHtml(t.userId.username)} (${escapeHtml(t.userId.email)})` : "-";
+          const replyInputId = "reply_" + t._id;
+          const statusSelectId = "status_" + t._id;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHtml(t.subject)}</td>
+            <td>${escapeHtml(t.description)}</td>
+            <td>${userDisplay}</td>
+            <td id="statusCell_${t._id}">${escapeHtml(t.status)}</td>
+            <td>
+              <select id="${statusSelectId}">
+                <option value="open" ${t.status==="open"?"selected":""}>open</option>
+                <option value="in progress" ${t.status==="in progress"?"selected":""}>in progress</option>
+                <option value="resolved" ${t.status==="resolved"?"selected":""}>resolved</option>
+                <option value="closed" ${t.status==="closed"?"selected":""}>closed</option>
+              </select>
+              <button class="btn btn-action" onclick="updateStatus('${t._id}')">Update</button>
+            </td>
+            <td>
+              <input id="${replyInputId}" class="reply-input" placeholder="Write reply..."/>
+              <button class="btn btn-action" onclick="replyTicket('${t._id}')">Send</button>
+            </td>
+          `;
+          body.appendChild(tr);
+        });
+      } catch (err) {
+        alert("Error loading tickets: " + err.message);
+      }
+    }
+
+    async function updateStatus(ticketId) {
+      const select = document.getElementById("status_" + ticketId);
+      const newStatus = select.value;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/tickets/${ticketId}/status`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ status: newStatus })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById("statusCell_" + ticketId).textContent = newStatus;
+        } else alert("Update failed: " + (data.message || ""));
+      } catch (err) { alert("Error updating: " + err.message); }
+    }
+
+    async function replyTicket(ticketId) {
+      const input = document.getElementById("reply_" + ticketId);
+      const message = input.value.trim();
+      if (!message) { alert("Enter reply"); return; }
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/tickets/${ticketId}/reply`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ message })
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        if (data.success) {
+          alert("Replied");
+          input.value = "";
+          fetchTickets();
+        } else alert("Reply failed: " + (data.message || ""));
+      } catch (err) { alert("Error sending reply: " + err.message); }
+    }
+
+    function escapeHtml(s) {
+      if (!s && s !== 0) return "";
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    if (token && role === "admin") {
+      fetchUsers();
+      fetchTickets();
+    }
+  </script>
+</body>
+</html>

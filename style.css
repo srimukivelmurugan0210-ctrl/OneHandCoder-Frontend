@@ -1,0 +1,88 @@
+/* ===== Global Reset ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Inter", sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #f8fafc;
+}
+
+/* ===== Welcome Line (optional for home page) ===== */
+.welcome {
+  text-align: center;
+  font-size: 2rem;
+  padding: 1.5rem;
+  background: linear-gradient(90deg, #3b82f6, #f97316, #10b981);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border-bottom: 2px solid #3b82f6;
+}
+
+/* ===== Navbar ===== */
+.navbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem;
+  background: #161b22;
+  border-bottom: 1px solid #2a2f3a;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+/* Navbar links */
+.navbar a {
+  text-decoration: none;
+  color: #e6edf3;
+  padding: 0.5rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 0.6rem;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+/* Hover effects */
+.navbar a:hover {
+  border-color: #3b82f6;
+  background: linear-gradient(90deg, #3b82f6, #f97316, #10b981);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+}
+
+/* ===== Container ===== */
+.container {
+  max-width: 900px;
+  margin: 2rem auto;
+  padding: 1rem;
+}
+
+/* ===== Learn Sections ===== */
+.learn-section {
+  margin-bottom: 2.5rem;
+  padding: 1.5rem;
+  background: #1e293b;
+  border-radius: 0.8rem;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+.learn-section h2 {
+  color: #3b82f6;
+  margin-bottom: 1rem;
+}
+
+.learn-section ul {
+  margin: 1rem 0;
+  padding-left: 1.5rem;
+}
+
+.learn-section li {
+  margin-bottom: 0.6rem;
+}
